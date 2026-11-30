@@ -209,7 +209,7 @@ test('除外は根拠付きで、仕様上「画面からは呼ばない」操�
 test('判定の数字を公開する（到達できる件数と未提供の一覧）', async () => {
   const { operations, pending, excluded, effectivePending } = await judge();
   const { PENDING, verdict } = await importTs('src/lib/coverage.ts');
-  // 数字はこの 1 行に出る。PR 本文・リリースノートはこの値を写す（§21.5.1 MUST）。
+  // 数字はこの 1 行に出る。PR 本文はこの値を写す（§21.5.1 MUST）。
   console.log(
     `パリティ: ${operations.length} 操作中、到達できる ${operations.length - pending.length} 件・` +
       `未提供 ${effectivePending.length} 件（判定: ${verdict(operations.length)}）`,

@@ -20,7 +20,7 @@
 // ## 公開（§21.5.1 MUST）
 //
 // 判定の結果は未提供を含めて公開する。`pending` が 0 件でないかぎり「同等」と書かない。
-// いまの件数は `webui/tests/parity.mjs` が出力する（PR 本文・リリースノートへ同じ値を写す）。
+// いまの件数は `webui/tests/parity.mjs` が出力する（PR 本文へ同じ値を写す）。
 
 /** 到達できるか。`done` は画面から届く、`pending` は未提供。 */
 export type OpState = 'done' | 'pending';
@@ -95,7 +95,7 @@ export function reachableCount(total: number): number {
 
 /**
  * 判定の見出し。**未提供が 0 件のときだけ**「同等」と書ける（§21.5.1 MUST）。
- * 表示（サイト・リリースノート）はこの 1 か所から引く。
+ * 表示（サイト）はこの 1 か所から引く。
  */
 export function verdict(total: number): 'equivalent' | 'partial' {
   return PENDING.length === 0 && total > 0 ? 'equivalent' : 'partial';
