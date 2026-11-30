@@ -49,6 +49,6 @@ jobs:
         if: steps.assemble.outputs.publish == 'true'
         with:
           path: ${{ runner.temp }}/published-pages
-      - uses: actions/deploy-pages@v4
+      - uses: actions/deploy-pages@v5
         if: steps.assemble.outputs.publish == 'true'
         id: deployment
