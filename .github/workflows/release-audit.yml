@@ -79,7 +79,7 @@ jobs:
       VERSION: ${{ needs.meta.outputs.version }}
       TAG: ${{ needs.meta.outputs.tag }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Check out the published tag
         shell: bash
         run: |
@@ -192,7 +192,7 @@ jobs:
         os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
       # 監査するのは「いまのリポジトリのアクション」と「公開済みの成果物」の組み合わせ。
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'

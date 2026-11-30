@@ -26,7 +26,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
@@ -62,7 +62,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # アクションは自前のコンテナでツールチェーン（`REF:rust-toolchain.toml`）を用意し、
       # advisory DB（github.com/rustsec/advisory-db）を取得して `cargo-deny check advisories` を回す。
       # 設定は `REF:deny.toml`。セキュリティ advisory は error（＝このジョブが赤くなる）、
