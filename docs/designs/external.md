@@ -83,7 +83,7 @@
 - **追加の公開物**: `REF:Cargo.toml` のクレートを crates.io に公開し、追跡対象全体（文書を含む）を `git archive` でソースアーカイブ化する。最終照合は `REF:scripts/release-matrix.py` がソースを含めて行う。
 - **公開の順序**: `REF:.github/workflows/release.yml` の `needs` で、デスクトップ・ホイール試験・クレート dry-run → Releases 添付 → TestPyPI → PyPI → VSIX 作成 → 最終照合 → 可動タグの順を制御する。crates.io 公開は Releases 添付後に進め、最終照合の前提にする。タグ実行は環境承認後に全公開を行い、手動実行は選択したレジストリのみ公開する。失敗した公開を成功扱いにしない。
 - **未提供の表示**: `REF:scripts/release-matrix.py --status` はローカル成果物の準備状態を返す。レジストリの公開成功を判定する API ではない。README・手引き・サイトは公開確認後に保守担当者が更新し、未公開の形態は「未提供」を維持する。
-- **取り下げ**: リリースの成果物は削除しない。PyPI は `yank` を使い、`SHA256SUMS` とリリースノートに理由を書く。市場と Actions のタグは戻さず、修正版を出す。
+- **取り下げ**: リリースの成果物は削除しない。PyPI は `yank` を使い、`SHA256SUMS` と GitHub Release の説明に理由を書く。市場と Actions のタグは戻さず、修正版を出す。
 - **検査**: `REF:scripts/release-check.sh` が (1) 10 + 5 + VSIX + 全ソースの成果物が揃う、(2) `SHA256SUMS` の行数が成果物と一致する、(3) 各形態の版が `Cargo.toml` と一致する、(4) 主要版タグが最新の版を指す、を確かめる。`REF:scripts/verify.sh` には入れない（リリース時だけの検査なので、通常のコミットで走らせない）。
 
 - **[Issue #29 / B9] 市場公開を公開完了の条件から外す（実装完了: `REF:docs/plans.md#issue-29-b9`）**:

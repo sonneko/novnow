@@ -82,7 +82,7 @@ novnow-<版>-<対象環境>-<gui|nogui>.<拡張子>
 
 1. `REF:scripts/release-matrix.py` の `--bump <版>` で版をそろえ、`--check` と `REF:scripts/verify.sh` を通してからタグ `v<版>` を打つ。
 2. タグの push、または `REF:.github/workflows/release.yml` の `workflow_dispatch` で、デスクトップ 10 個・ホイール 5 個と `SHA256SUMS` を作る。
-3. リリースノートに、版と 10 通りの一覧（対象環境 × `gui` / `nogui`）を書く。壊れた成果物があれば、その版ごと出し直す（成果物だけを差し替えない）。
+3. GitHub Release の説明はタグとマージ済み PR から自動生成する。壊れた成果物があれば、その版ごと出し直す（成果物だけを差し替えない）。
 4. `REF:scripts/release-check.sh` で、`.vsix` を含む 17 個の成果物（バイナリ等 16 + 全ソース 1）・照合値の行数・版の一致を確かめる。公開後のタグ検査には `--remote` を付ける。
 
 ---
@@ -176,18 +176,11 @@ novnow-<版>-<対象環境>-<gui|nogui>.<拡張子>
 | 順 | すること | 失敗したら |
 |---|---|---|
 | 1 | 版番号を `REF:Cargo.toml` で決め、`python3 scripts/release-matrix.py --bump` で Python・拡張・Actions の版と、利用者に見える版表示（`REF:vscode/README.md`・`REF:README.md`・`REF:README.en.md`・`REF:docs/users/install.md`）を揃える | 公開しない |
-| 2 | リリースノート `docs/release-notes/v<版>.md` を書く（定型は `REF:docs/release-notes/TEMPLATE.md`。必須 4 節: 変更点 / 参照（Issue・PR）/ 互換性 / 既知の問題。`python3 scripts/release-notes.py --new --version <版>` で書き始める） | 公開しない（`REF:.github/workflows/release.yml` の prepare が `--check` で止める） |
-| 3 | デスクトップ 10・ホイール 5 とクレート dry-run を検証し、15 成果物と照合値をリリースへ添付する | 公開しない（成果物だけ差し替えない） |
-| 4 | crates.io と、TestPyPI → PyPI の公開を並行して進める | 以降を止める。タグは残す |
-| 5 | VSIX と全ソースをReleasesへ添付し、17 成果物の最終照合を行う（Marketplaceには公開しない） | 以降を止める。新しい版で直す |
-| 6 | Actions の `v<版>` と `v0` を公開する | 利用者へ「未提供」と表示する |
-| 7 | 公開後の追随（§6.1）を行う。`release.ts` を実公開版へ上げ、文書の「いまの状態」を実際の状態に直す | 文書だけが古い状態になる。次の版までに直す（§6.1 の検査が落とす） |
-
-- **Release の本文はリポジトリのリリースノートから出す**: `REF:.github/workflows/release.yml` は
-  `python3 scripts/release-notes.py --print --version <版>` の出力を `--notes-file` で渡す。
-  本文は `REF:docs/release-notes/v<版>.md` が正本で、`REF:scripts/release-notes.py --check-all` が
-  定型（4 節の順・箇条書き・Issue / PR の参照・`REF:docs/known-issues/ja.md` へのリンク）と配線を検査する。
-  定型より前に公開した v0.1.0 の本文は `REF:docs/release-notes/v0.1.0.md` にそのまま残してある。
+| 2 | デスクトップ 10・ホイール 5 とクレート dry-run を検証し、15 成果物と照合値をリリースへ添付する。GitHub Release の説明はタグとマージ済み PR から自動生成する | 公開しない（成果物だけ差し替えない） |
+| 3 | crates.io と、TestPyPI → PyPI の公開を並行して進める | 以降を止める。タグは残す |
+| 4 | VSIX と全ソースをReleasesへ添付し、17 成果物の最終照合を行う（Marketplaceには公開しない） | 以降を止める。新しい版で直す |
+| 5 | Actions の `v<版>` と `v0` を公開する | 利用者へ「未提供」と表示する |
+| 6 | 公開後の追随（§6.1）を行う。`release.ts` を実公開版へ上げ、文書の「いまの状態」を実際の状態に直す | 文書だけが古い状態になる。次の版までに直す（§6.1 の検査が落とす） |
 - **版を上げても必須チェックの名前は変わらない**: ruleset の `required_status_checks` は
   `wheel (x86_64-unknown-linux-gnu)`・`desktop (x86_64-unknown-linux-gnu, nogui)` のような
   版を含まない名前を使う（§8。2026-10-28 改定。以前は行列の既定名が版を含み、`--bump` のたびに
@@ -262,12 +255,12 @@ novnow-<版>-<対象環境>-<gui|nogui>.<拡張子>
 ## 9. 初回リリースの実行と障害時の扱い
 
 1. §8 の設定を済ませ、`REF:scripts/release-matrix.py --check`、`REF:scripts/verify.sh`、Web スモーク、ホスト CI・wheels・VSCode Electron・3 OS の実行確認を通す。各 OS の起動、IME、Zip 入出力も確認する。
-2. release PR で版を揃え、リリースノート・互換性警告・未署名の有無・既知の制約を確認する。v0.1.0 は最初の番号付き配布であり、過去の `v0-final` とは別物。初回は既存の版番号がすでに 0.1.0 なので、形式的に別の版へ上げ下げしない。
+2. release PR で版を揃え、互換性警告・未署名の有無・既知の制約を確認する。v0.1.0 は最初の番号付き配布であり、過去の `v0-final` とは別物。初回は既存の版番号がすでに 0.1.0 なので、形式的に別の版へ上げ下げしない。
 3. 人間が版更新 PR を `main` にマージし、そのコミットに `v0.1.0` を付けて push する。タグは上書きしない。コミットメッセージに `[ci skip]` を残すとタグ起動も止まるので、タグ対象のマージコミットから除く。
 4. Release は版一致・main の祖先であることを確認し、デスクトップ 10・wheel 5 とクレート dry-run を検証する。Releases 添付後、crates.io・TestPyPI → PyPI の環境承認を進める。承認待ちは失敗ではない。
 5. 最後に VSIX と `novnow-<版>-source.tar.gz`（ドキュメントを含む追跡対象全体）を添付し、17 成果物の `SHA256SUMS` を検証して可動タグを更新する。GitHub 自動生成の Source code (zip/tar.gz) も利用できるが、照合対象は明示添付したソースアーカイブ。PyPI の sdist は作らない。
 6. Pages は main 更新でサイトとアプリを一括配置する。Release と別ワークフローなので、両方の成功を確認してから公開完了とする。自動公開が skip された場合は main 上で Deploy を手動起動する。
-7. 全公開先とインストール・照合を実測してから、README・サイト・手引きの「未提供」を解除する。この実測は `REF:.github/workflows/release-audit.yml` が自動で行う（次項）。今回のv0.1.0公開告知は所有者承認の例外として、版更新なしでdevelopからmainへ統合し、追加リリースしない。通常のmainへの統合は版更新PRに限定する。公開前に利用可能と書き換えない。リリースノートにはその場で実際の状態を記載できる。
+7. 全公開先とインストール・照合を実測してから、README・サイト・手引きの「未提供」を解除する。この実測は `REF:.github/workflows/release-audit.yml` が自動で行う（次項）。今回のv0.1.0公開告知は所有者承認の例外として、版更新なしでdevelopからmainへ統合し、追加リリースしない。通常のmainへの統合は版更新PRに限定する。公開前に利用可能と書き換えない。
 8. **公開後の監査は版を引数に取るので、リリースごとの書き換えは要らない**。`REF:.github/workflows/release-audit.yml`
    は Release ワークフローが成功で終わると自動で走り（`workflow_run`）、監査する版はそのタグから取る。手で走らせる
    ときは `version` を渡す（空なら最新の公開 release）。監査するのは**タグの木**（公開済みの版の `scripts/` と
