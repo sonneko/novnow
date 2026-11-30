@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
     <link rel="manifest" href="manifest.webmanifest">
     <meta name="theme-color" content="#1a1a1a">
-    <meta name="novnow-version" content="0.1.3">
+    <meta name="novnow-version" content="0.1.4">
     
     
     
@@ -15,8 +15,8 @@
     
     
 <script type="module">
-import init, * as bindings from './novnow-1b4d0d8dbd0f4a2b.js';
-const wasm = await init({ module_or_path: './novnow-1b4d0d8dbd0f4a2b_bg.wasm' });
+import init, * as bindings from './novnow-608ce692c25a2089.js';
+const wasm = await init({ module_or_path: './novnow-608ce692c25a2089_bg.wasm' });
 
 
 window.wasmBindings = bindings;
@@ -49,7 +49,7 @@ dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
             height: 100%;
         }
     </style>
-<link rel="modulepreload" href="./novnow-1b4d0d8dbd0f4a2b.js" crossorigin="anonymous" integrity="sha384-xpoiI+r/a6xb057ajFRnrQ2NwhEpKxL6Xa48/H26wye+XwY4cM/Mah+E8Tooey29"><link rel="preload" href="./novnow-1b4d0d8dbd0f4a2b_bg.wasm" crossorigin="anonymous" integrity="sha384-Di30HVg6Fmvt59ZnsqvD5+0sW6BgEuPu0KGuNhrR1HY68HEYw8JsMHgFIpgO4oG4" as="fetch" type="application/wasm"></head>
+<link rel="modulepreload" href="./novnow-608ce692c25a2089.js" crossorigin="anonymous" integrity="sha384-Drp0035WbKnoY/qvWklFC9wDvum8J7ShohAKEVETCHTTNuCBHXbJ9jcLzaFINSy6"><link rel="preload" href="./novnow-608ce692c25a2089_bg.wasm" crossorigin="anonymous" integrity="sha384-XzK25Baq+DE7bSvnvyTHcIt67fSdqf8Jy3AVkhNrUtJiuxPTb8j8ysMtbU73te5z" as="fetch" type="application/wasm"></head>
 <body>
     <div id="offline-status" role="status" aria-live="polite" style="position:fixed;bottom:0;right:0;z-index:10;font:12px sans-serif;color:#ccc;background:#1a1a1a;padding:2px 6px">オフライン準備中</div>
     <script>
