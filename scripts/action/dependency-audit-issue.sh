@@ -24,7 +24,7 @@ if [ -z "${GH_TOKEN:-}" ]; then
   exit 1
 fi
 
-# ラベルは Dependabot も使う名前。無いリポジトリでも動くように作る（既にあれば何もしない）。
+# ラベルが無いリポジトリでも動くように作る（既にあれば何もしない）。
 gh label create dependencies --description "依存の更新と監査" --color "0366d6" >/dev/null 2>&1 || true
 
 number=$(gh issue list --state open --label dependencies \

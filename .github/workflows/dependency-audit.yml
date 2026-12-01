@@ -5,7 +5,6 @@ name: Dependency audit
 # Actions の使用時間を「人が読む結果」にだけ使う（§4.7）。
 #
 # 役割の分担:
-# - 更新 PR を作るのは `REF:.github/dependabot.yml`（minor/patch はまとめる、major は 1 件ずつ）。
 # - このワークフローは「今の lockfile に何が残っているか」を週 1 回確かめ、
 #   公開経路の指摘は Issue にして残す。**自動 merge はしない**。
 on:
