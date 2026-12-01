@@ -4,7 +4,7 @@
 # レベルの考え方（npm 側 `REF:scripts/dependency-audit.py` の「公開経路 / 開発経路」と揃える）:
 # - **セキュリティ advisory（informational でないもの）は error**。ジョブが赤くなり、Issue になる。
 # - yanked / unmaintained / unsound は**更新の判断材料**なので warning（赤にしない）。
-#   日志は run のログに残り、 Dependabot の更新 PR が実際の上げ方を作る。
+#   指摘は run のログに残る。対応する更新は内容を確認したうえで人が行う。
 # - licenses / bans / sources はここでは検査しない。足すときは warn から始め、
 #   指摘を消してからレベルを上げる（最初から赤い検査は読まれなくなる）。
 

@@ -187,7 +187,7 @@ class ReportTests(unittest.TestCase):
 
 
 class DependencyPolicyTests(unittest.TestCase):
-    """検査 14（`check_dependency_policy`）: 網羅・段階分け・自動 merge しない・週次の監査。"""
+    """検査 14（`check_dependency_policy`）: 週次監査の実行と報告を保つ。"""
 
     def fake_read(self, mapping):
         original = reference.read
@@ -205,61 +205,12 @@ class DependencyPolicyTests(unittest.TestCase):
     def test_repository_policy_is_complete(self):
         self.assertEqual(reference.check_dependency_policy(), [])
 
-    def test_roots_come_from_the_lockfiles(self):
-        roots = reference.dependency_roots()
-        self.assertIn(("npm", "/website"), roots)
-        self.assertIn(("npm", "/vscode"), roots)
-        self.assertIn(("cargo", "/"), roots)
-        self.assertIn(("pip", "/python/novnow-py"), roots)
-        self.assertIn(("github-actions", "/"), roots)
-
-    def test_unregistered_root_is_reported(self):
-        config = self.read(".github/dependabot.yml").replace('    directory: "/vscode"\n', '    directory: "/website"\n')
-        self.fake_read({".github/dependabot.yml": config})
-        errors = reference.check_dependency_policy()
-        self.assertTrue(any("/vscode" in error and "登録されていない" in error for error in errors), errors)
-
-    def test_stale_root_is_reported(self):
-        config = self.read(".github/dependabot.yml") + (
-            '\n  - package-ecosystem: npm\n    directory: "/gone"\n    target-branch: develop\n'
-            '    schedule:\n      interval: weekly\n    groups:\n      minor-and-patch:\n'
-            '        update-types:\n          - minor\n          - patch\n'
+    def test_missing_audit_workflow_is_reported(self):
+        self.fake_read({".github/workflows/dependency-audit.yml": ""})
+        self.assertEqual(
+            reference.check_dependency_policy(),
+            ["[14] .github/workflows/dependency-audit.yml が無い（週次の監査が回らない）"],
         )
-        self.fake_read({".github/dependabot.yml": config})
-        errors = reference.check_dependency_policy()
-        self.assertTrue(any("/gone" in error and "実在しない" in error for error in errors), errors)
-
-    def test_major_updates_are_not_grouped(self):
-        config = self.read(".github/dependabot.yml").replace(
-            "        update-types:\n          - minor\n          - patch",
-            "        update-types:\n          - major\n          - minor\n          - patch",
-            1,
-        )
-        self.fake_read({".github/dependabot.yml": config})
-        errors = reference.check_dependency_policy()
-        self.assertTrue(any("major を minor/patch とまとめている" in error for error in errors), errors)
-
-    def test_updates_target_develop(self):
-        config = self.read(".github/dependabot.yml").replace("target-branch: develop", "target-branch: main", 1)
-        self.fake_read({".github/dependabot.yml": config})
-        errors = reference.check_dependency_policy()
-        self.assertTrue(any("target-branch が develop でない" in error for error in errors), errors)
-
-    def test_missing_config_is_reported(self):
-        self.fake_read({".github/dependabot.yml": ""})
-        self.assertEqual(reference.check_dependency_policy(),
-                         ["[14] .github/dependabot.yml が無い（依存の更新 PR が自動で作られない）"])
-
-    def test_auto_merge_step_is_rejected(self):
-        workflow = self.read(".github/workflows/dependency-audit.yml")
-        self.fake_read({".github/workflows/dependency-audit.yml": workflow + "\n      - run: gh pr merge 12 --auto --squash\n"})
-        errors = reference.check_dependency_policy()
-        self.assertTrue(any("自動 merge" in error for error in errors), errors)
-
-    def test_commented_mention_is_not_a_setting(self):
-        # dependabot.yml のコメントは「自動 merge はしない」という説明である（コメント行は読まない）。
-        self.assertIn("gh pr merge --auto", self.read(".github/dependabot.yml"))
-        self.assertEqual(reference.check_dependency_policy(), [])
 
     def test_audit_workflow_must_stay_weekly_and_report(self):
         self.fake_read({".github/workflows/dependency-audit.yml": (
@@ -272,6 +223,12 @@ class DependencyPolicyTests(unittest.TestCase):
                          "scripts/dependency-audit.py を実行していない", "check advisories",
                          "Issue にする", "issues: write"]:
             self.assertIn(expected, joined)
+
+    def test_npm_audit_scans_lockfile_roots(self):
+        script = self.read("scripts/dependency-audit.py").replace("package-lock.json", "package.json")
+        self.fake_read({"scripts/dependency-audit.py": script})
+        errors = reference.check_dependency_policy()
+        self.assertTrue(any("lockfile を持つ root" in error for error in errors), errors)
 
     def test_published_path_split_is_required(self):
         script = self.read("scripts/dependency-audit.py").replace('"--omit=dev"', '"--include=dev"')
