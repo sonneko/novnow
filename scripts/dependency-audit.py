@@ -11,7 +11,7 @@ CI を赤くすると「公開される成果物に入っていない指摘」�
   （ビルドマシンで悪用できるか、公開成果物に到達しないか）。
 
 Rust 側は `cargo deny check advisories`（`REF:.github/workflows/dependency-audit.yml` の
-`rust` ジョブ、設定は `REF:deny.toml`）が別に見る。更新 PR は `REF:.github/dependabot.yml`。
+`rust` ジョブ、設定は `REF:deny.toml`）が別に見る。検出した依存の更新は内容を確認して人が行う。
 """
 
 from __future__ import annotations
@@ -42,9 +42,8 @@ def rank(severity: str) -> int:
 def npm_roots(root: Path = ROOT) -> list[Path]:
     """`package-lock.json` を持つディレクトリ（生成物・vendor は除く）。
 
-    新しいフロントエンドの root を足したときに Dependabot と週次監査が取りこぼさないよう、
-    一覧は書かずに実物から作る。`REF:docs/script/reference.py` の検査 14 が
-    `REF:.github/dependabot.yml` の網羅と突き合わせる。
+    新しいフロントエンドの root を足したときに週次監査が取りこぼさないよう、
+    対象一覧は固定せず、lockfile の実物から作る。
     """
     found: list[Path] = []
     for lock in sorted(root.rglob("package-lock.json")):
@@ -237,8 +236,8 @@ def issue_body(reports: list[RootReport], threshold: str) -> str:
         )
     lines += [
         "",
-        "対応: 更新 PR（Dependabot）を待つだけでなく、`npm audit fix` の対象か、major の上げが必要か、",
-        "あるいは公開経路から外せるかを `REF:docs/developers.md` §4.10 の手順で確かめる。",
+        "対応: `npm audit fix` の対象か、major の上げが必要か、あるいは公開経路から外せるかを",
+        "`REF:docs/developers.md` §4.10 の手順で確かめ、内容をレビューして更新する。",
         "開発経路のみの指摘は失敗させていない（上の表に無い）。",
     ]
     return "\n".join(lines) + "\n"

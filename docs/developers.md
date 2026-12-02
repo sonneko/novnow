@@ -337,7 +337,7 @@ CI だけに検査が増えた時点で静かに壊れるため。CI の `docs` 
 | Web | `scripts/web-smoke.sh` / `scripts/web-smoke.mjs` / `tests/storage_idb.rs` | iOS Safari の実機動作（再現不可、M-6） |
 | 文書 | `docs/script/duplicate.py` / `docs/script/reference.py` / `docs/script/test_reference.py` | 散文の意味のずれ（§4.6.1） |
 | 配布 | `tests/distribution.rs` / `scripts/release-check.sh` / `scripts/release-matrix.py` / `scripts/action/test_install.py` / `docs/script/test_release_policy.py` | 市場公開の実績（発行者トークン待ち）、実機での起動（§4.9） |
-| 依存 | `.github/dependabot.yml` / `.github/workflows/dependency-audit.yml` / `scripts/dependency-audit.py` / `scripts/action/dependency-audit-issue.sh` / `deny.toml` / `docs/script/test_dependency_policy.py` | 実害の判断（開発経路の指摘を上げるか残すか）、licenses / bans の検査、Dependabot alerts の有効化（リポジトリ設定側。§4.10） |
+| 依存 | `.github/workflows/dependency-audit.yml` / `scripts/dependency-audit.py` / `scripts/action/dependency-audit-issue.sh` / `deny.toml` / `docs/script/test_dependency_policy.py` | 実害の判断（開発経路の指摘を上げるか残すか）、licenses / bans の検査、セキュリティ機能のリポジトリ設定（§4.10） |
 | 公開サイト | `scripts/website-check.py`（生成 HTML のリンク・版表示・診断数・inline code・検索索引） / `scripts/diagnostics-site.py` / `scripts/api-site.py` / `scripts/docs-site.py` / `docs/script/test_website.py` / `website/integrations/base-links.test.mjs` / `website/integrations/search-index.test.mjs` | 手書きの紹介文の文面（§4.6.1）、見た目・実ブラウザの描画、検索結果の並び順の妥当性 |
 | 第 2 の画面 | `scripts/webui-check.sh`（生成物 3 種・WASM。`--full` は型検査・Node 回帰・本番ビルドも実行） / `webui/tests/keys.test.mjs` / `webui/tests/project.test.mjs` / `webui/tests/parity.mjs` / `webui/tests/b7-gaps.test.mjs` / `webui/tests/b8-closure.test.mjs` / `scripts/pages-e2e.mjs`（ブラウザ起動・オフライン・チャネル分離） / `docs/script/reference.py` | 実ブラウザ上の打鍵と IME の実機確認、および Tauri の実機確認（§4.9）。自動の source/unit tests はあるが実機チェックの代替ではない。§21.5.2 #3 は未実施。 |
 
@@ -518,18 +518,18 @@ Web サイト側を変更したら `npm ci --prefix website && npm run check:sit
 確認で問題が見つかったら、公開版の症状は `REF:docs/known-issues/ja.md` へ載せ（§9）、
 仕様・実装の直しは通常の作業として計画へ起こす。
 
-### 4.10 依存の更新と週次の監査（Dependabot / cargo-deny）
+### 4.10 週次の依存監査（npm audit / cargo-deny）
 
-依存の更新は**人が読んで決める**が、探す作業は機械にさせる（Issue #61 の提案 D）。担当は 3 つに分かれる。
+依存の監査は週 1 回、自動で実行する。検出した更新は内容を確認し、人が作業ブランチから PR を作る。
+この監査は更新 PR を自動作成せず、merge もしない。
 
 | 役割 | 実体 | 何をすることか |
 |---|---|---|
-| 更新 PR を作る | `REF:.github/dependabot.yml` | 週次（月曜 09:00 JST）に cargo / npm（`website`・`vscode`）/ pip / github-actions を見て `develop` 向け PR を作る。**minor と patch は 1 本にまとめ、major は 1 件ずつ**（破壊的変更はまとめて読めない） |
-| 今の lockfile を監査する | `REF:.github/workflows/dependency-audit.yml`（週次＋手動） | npm は `REF:scripts/dependency-audit.py` が公開経路と開発経路を分けて報告し、公開経路に high 以上があれば失敗する。Rust は `cargo deny check advisories`（設定 `REF:deny.toml`）がセキュリティ advisory で失敗する |
-| 指摘を残す | `REF:scripts/action/dependency-audit-issue.sh` | 開いている週次監査の Issue があれば追記、無ければ作る（毎週 Issue を増やさない） |
+| npm の依存を監査する | `REF:.github/workflows/dependency-audit.yml` と `REF:scripts/dependency-audit.py` | 毎週月曜 09:00 JST と手動実行で各 lockfile を調べる。公開経路に high 以上があれば失敗し、開発経路は報告する |
+| Rust の依存を監査する | `REF:.github/workflows/dependency-audit.yml` と `REF:deny.toml` | 同じ週次ワークフローで `cargo deny check advisories` を実行する。セキュリティ advisory は error、yanked / unmaintained / unsound は warning |
+| 指摘を残す | `REF:scripts/action/dependency-audit-issue.sh` | 週次監査の Issue があれば追記し、無ければ作る。毎週 Issue を増やさない |
 
-**自動 merge はしない。** 検査が緑でも、人が内容（CHANGELOG・破壊的変更・成果物への影響）を確認してからマージする。
-ワークフローにも Dependabot の設定にも自動マージの仕組みは無く、検査 14（`check_dependency_policy`）が復活を落とす。
+自動 merge は行わない。検査が緑でも、人が CHANGELOG・破壊的変更・成果物への影響を確認してから更新 PR を作り、マージする。
 
 **公開経路と開発経路の分け方**: `REF:scripts/dependency-audit.py` は同じ lockfile に `npm audit --json` と
 `npm audit --json --omit=dev` の 2 回問い合わせ、差集合を開発経路とする。公開経路＝配布物や公開サイトに**入る**依存
@@ -540,22 +540,19 @@ Web サイト側を変更したら `npm ci --prefix website && npm run check:sit
 
 **手順**
 
-1. **一度だけの設定**（リポジトリ設定の操作であり、ファイルでは済まない）: Settings → Code security で
-   Dependabot alerts と Dependabot security updates を有効にする。security の更新 PR は
-   `dependabot.yml` の version-update とは別枠で作られる。
-2. **更新 PR が来たら**: 必須チェックの緑を確認し、major の PR は CHANGELOG と成果物（VSIX の同梱物・サイトの出力・ホイール）
-   への影響を読む。`bash scripts/verify.sh` を手元で回してからマージする。
-3. **週次の監査が赤くなったら**: run のログ（npm は summary の表、Rust は crate 名と RUSTSEC ID）を見て、
+1. **GitHub のセキュリティ設定**: セキュリティ alert と security update PR はリポジトリ設定で管理され、
+   この週次監査とは別である。この作業では設定を変更していない。設定の確認・変更が必要ならリポジトリ所有者が行う。
+2. **週次監査で指摘が出たら**: run のログ（npm は summary の表、Rust は crate 名と RUSTSEC ID）を見て、
    `cargo update -p <crate>` / `npm audit fix` で patched 版へ上げる。上げられない理由があるときだけ
-   `REF:deny.toml` の `ignore` に**理由と確認日**を書く（理由の無い ignore は足さない）。
-4. **環境の下限が上がる更新に注意する**: 例えば astro 7.4 は Node ≥ 22.23.4 を要求する。上げる前に
+   `REF:deny.toml` の `ignore` に**理由と確認日**を書く（理由の無い ignore は足さない）。変更は通常の PR としてレビューする。
+3. **環境の下限が上がる更新に注意する**: 例えば astro 7.4 は Node ≥ 22.23.4 を要求する。上げる前に
    `REF:website/package.json` の `engines`、CI の `node-version: '22'`、開発環境（Arena サンドボックスの Node は 22.22.3）を
    一緒に確認する。開発環境で `npm run check:site` が回せなくなる更新は、その場では入れない。
 
 **Actions の使用時間**: 週 1 回・2 ジョブだけで、PR では走らない（§4.7）。手元で同じ報告が欲しいときは
 `python3 scripts/dependency-audit.py`（registry への通信が必要。`--offline` は設定だけ確かめる）。
 `workflow_dispatch` は**既定ブランチ（`main`）に存在するワークフローしか起動できない**ので、
-このワークフローを初めて回せるのは `main` へ入ってからである（開発ブランチでは起動しない＝未実行のままマージされる）。
+このワークフローを初めて手動起動できるのは `main` へ入ってからである（開発ブランチでは起動しない＝未実行のままマージされる）。
 npm 側は手元で同じスクリプトを回して確かめられるが、Rust 側（cargo-deny）はサンドボックスから取得できないため、
 初回実行のログで確認する。
 `REF:deny.toml` は advisories だけを検査し、licenses / bans は検査しない（足すときは warn から始め、
